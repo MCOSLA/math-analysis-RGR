@@ -1,7 +1,9 @@
 \documentclass[12pt,a4paper]{article}
-\usepackage{fontspec,polyglossia,amsmath,graphicx,booktabs}
-\setdefaultlanguage{russian}
+\usepackage{fontspec,amsmath,graphicx,booktabs}
+\renewcommand{\contentsname}{Содержание}
 \setmainfont{Times New Roman}
+\usepackage[margin=24mm]{geometry}
+\setlength{\emergencystretch}{3em}
 \begin{document}
 \section*{РГР по математическому анализу. Вариант 9}
 Численная динамика и настройка регулятора (участник 4).
@@ -64,6 +66,7 @@ u_n=q_n/(1+q_n),\quad q_{n+1}=q_n+\Delta t(\lambda-\mu_1 c_nu_n),
 Градиентный спуск даёт улучшение для заданного сценария, но не гарантирует глобальный минимум.
 \begin{center}\includegraphics[width=.8\linewidth]{figures/tuning.pdf}\end{center}
 
+\enlargethispage{2\baselineskip}
 \subsection*{Проверка результатов}
 \begin{center}\small
 \begin{tabular}{lrrrr}
