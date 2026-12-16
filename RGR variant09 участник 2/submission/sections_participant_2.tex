@@ -1,0 +1,207 @@
+\subsection*{2.2. Цилиндрические координаты}
+По варианту 9 радиус основания \(R=2\), высота \(H=4\). Нужно найти
+\[
+I_{\text{ц}}=\iiint_{\Omega_{\text{ц}}}(1+x^2+y^2+z)\,dx\,dy\,dz,\qquad
+\Omega_{\text{ц}}=\{x^2+y^2\le 4,\ y\ge 0,\ 0\le z\le 4\}.
+\]
+\emph{\(x,y,z\) - декартовы координаты; \(\Omega_{\text{ц}}\) - область полуцилиндра.}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[height=5.1cm]{figures/cylinder_screenshot.png}\\
+\small Рисунок 2.2а. Полуцилиндр; плоскость среза \(y=0\)
+\end{minipage}\end{center}
+Граница основания задаётся расстоянием до оси \(z\), поэтому удобно взять
+\(x=r\cos\theta,\ y=r\sin\theta,\ z=z\).
+Из \(x^2+y^2=r^2\) получаем \(0\le r\le 2\). Условие \(y\ge0\) оставляет углы
+\(0\le\theta\le\pi\), где синус неотрицателен. Высота меняется от 0 до 4.
+Здесь \(r\) - расстояние до оси \(z\), \(\theta\) - угол от положительной полуоси \(x\).
+\[
+J_{\text{ц}}=
+\det\begin{pmatrix}
+\cos\theta&-r\sin\theta&0\\
+\sin\theta&r\cos\theta&0\\
+0&0&1
+\end{pmatrix}
+=r(\cos^2\theta+\sin^2\theta)=r .
+\]
+\emph{\(J_{\text{ц}}\) - определитель матрицы производных \((x,y,z)\) по \((r,\theta,z)\).}
+После замены \(dx\,dy\,dz=r\,dr\,d\theta\,dz\). Сначала интегрируем по \(z\):
+\[
+\begin{aligned}
+I_{\text{ц}}
+&=\int_0^2\int_0^\pi\int_0^4(1+r^2+z)r\,dz\,d\theta\,dr\\
+&=\pi\int_0^2(12r+4r^3)\,dr
+=\pi[6r^2+r^4]_0^2
+=40\pi\approx125.66370614 .
+\end{aligned}
+\]
+Для проверки объёма подставляем единицу в исходный интеграл. В новых координатах остаётся якобиан:
+\[
+V_{\text{ц}}=\iiint_{\Omega_{\text{ц}}}1\,dx\,dy\,dz
+=\int_0^2\int_0^\pi\int_0^4 r\,dz\,d\theta\,dr
+=\frac{\pi R^2 H}{2}=8\pi\approx25.13274123 .
+\]
+\emph{\(V_{\text{ц}}\) - объём полуцилиндра.}
+Для численного расчёта делим каждый интервал на \(n=8,16,32,64\) частей.
+Шаги \(h_r=2/n,\ h_\theta=\pi/n,\ h_z=4/n\). Передаём в
+\texttt{midpoint\_3d} функцию \((1+r^2+z)r\) и границы \((0,2),(0,\pi),(0,4)\).
+Для объёма передаём \(r\) с теми же границами.
+\begin{center}
+\small Таблица 2.2. Численный интеграл, объём и их ошибки\\[4pt]
+\input{figures/cylinder_results.tex}
+\end{center}
+\emph{\(I_n,V_n\) - численные результаты; \(\varepsilon_I=|I_n-I|/|I|\),
+\(\varepsilon_V=|V_n-V|/|V|\) - относительные ошибки.}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[width=.76\linewidth]{figures/cylinder_error_screenshot.png}\\
+\small Рисунок 2.2б. Абсолютная ошибка интеграла при \(h=1/n\)
+\end{minipage}\end{center}
+По таблице 2.2 и рисунку 2.2б видно: при удвоении \(n\) ошибка уменьшается в четыре раза, что соответствует второму порядку.
+Объём совпадает с точным значением до округления: метод средних прямоугольников точно
+интегрирует линейную функцию \(r\), а по двум остальным переменным она постоянна.
+
+\subsection*{2.3. Сферические координаты}
+Здесь \(R=2\) и нужно вычислить
+\[
+I_{\text{с}}=\iiint_{\Omega_{\text{с}}}z^2\,dx\,dy\,dz,\qquad
+\Omega_{\text{с}}=\{x^2+y^2+z^2\le 4,\ z\ge 0\}.
+\]
+\emph{\(\Omega_{\text{с}}\) - верхнее полушарие радиуса \(R\).}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[height=5.1cm]{figures/hemisphere_screenshot.png}\\
+\small Рисунок 2.3а. Верхнее полушарие и плоскость \(z=0\)
+\end{minipage}\end{center}
+Берём \(x=r\sin\varphi\cos\theta,\ y=r\sin\varphi\sin\theta,\ z=r\cos\varphi\).
+Здесь \(r\) - расстояние до начала координат, \(\theta\) - угол поворота вокруг оси \(z\),
+\(\varphi\) - угол между радиус-вектором и положительной полуосью \(z\).
+Радиус меняется от 0 до 2, поворот полный: \(0\le\theta\le2\pi\).
+Так как \(z\ge0\), получаем \(0\le\varphi\le\pi/2\).
+\[
+J_{\text{с}}=
+\det\begin{pmatrix}
+\sin\varphi\cos\theta&-r\sin\varphi\sin\theta&r\cos\varphi\cos\theta\\
+\sin\varphi\sin\theta&r\sin\varphi\cos\theta&r\cos\varphi\sin\theta\\
+\cos\varphi&0&-r\sin\varphi
+\end{pmatrix}
+=-r^2\sin\varphi .
+\]
+\emph{\(J_{\text{с}}\) - определитель матрицы производных \((x,y,z)\) по \((r,\theta,\varphi)\).}
+При раскрытии по второму столбцу первые два слагаемых дают
+\(-r^2\sin\varphi\sin^2\theta\) и \(-r^2\sin\varphi\cos^2\theta\).
+В интеграл входит модуль: \(dx\,dy\,dz=r^2\sin\varphi\,dr\,d\theta\,d\varphi\).
+\[
+\begin{aligned}
+I_{\text{с}}
+&=\int_0^2\int_0^{2\pi}\int_0^{\pi/2}r^4\cos^2\varphi\sin\varphi\,d\varphi\,d\theta\,dr\\
+&=[r^5/5]_0^2\cdot 2\pi\cdot[-\cos^3\varphi/3]_0^{\pi/2}
+=\frac{32}{5}\cdot 2\pi\cdot\frac13
+=\frac{64\pi}{15}\approx13.40412866 .
+\end{aligned}
+\]
+\[
+V_{\text{с}}=\iiint_{\Omega_{\text{с}}}1\,dx\,dy\,dz
+=\int_0^2\int_0^{2\pi}\int_0^{\pi/2}r^2\sin\varphi\,d\varphi\,d\theta\,dr
+=\frac{2\pi R^3}{3}=\frac{16\pi}{3}\approx16.75516082 .
+\]
+\emph{\(V_{\text{с}}\) - объём полушария.}
+Шаги сетки: \(h_r=2/n,\ h_\theta=2\pi/n,\ h_\varphi=\pi/(2n)\).
+Для интеграла передаём в \texttt{midpoint\_3d} функцию
+\(r^4\cos^2\varphi\sin\varphi\), для объёма - \(r^2\sin\varphi\).
+\begin{center}
+\small Таблица 2.3. Численный интеграл, объём и их ошибки\\[4pt]
+\input{figures/hemisphere_results.tex}
+\end{center}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[width=.76\linewidth]{figures/hemisphere_error_screenshot.png}\\
+\small Рисунок 2.3б. Абсолютная ошибка интеграла при \(h=1/n\)
+\end{minipage}\end{center}
+Таблица 2.3 и рисунок 2.3б показывают: при удвоении \(n\) ошибка уменьшается примерно в четыре раза.
+Объём тоже сходится к точному: при \(n=64\) отличие составляет примерно \(0.000602\).
+
+\subsection*{3.5.1. Численная проверка производных}
+Для варианта 9 рабочая точка: \(\lambda=810\) запросов/с, \(c=10\) реплик,
+\(\mu=90\) запросов/с на реплику. Задержка и её точная производная:
+\[
+s=\mu c-\lambda=90,\qquad
+T(\lambda,c)=\frac{1}{s},\qquad
+T_\lambda(\lambda,c)=\frac1{s^2}=\frac1{8100}\ \text{с}^2 .
+\]
+\emph{\(\lambda\) - входной трафик; \(\mu\) - производительность реплики; \(c\) - число реплик;
+\(s\) - запас мощности; \(T_\lambda\) - производная задержки по трафику. Число запросов считается безразмерным.}
+Вычисляем две оценки при неизменном \(c\):
+\[
+D_h^+T=\frac{T(\lambda+h,c)-T(\lambda,c)}h,\qquad
+D_h^0T=\frac{T(\lambda+h,c)-T(\lambda-h,c)}{2h}.
+\]
+\emph{\(h\) - шаг по трафику, запросов/с; \(D_h^+T\) - односторонняя оценка;
+\(D_h^0T\) - центральная.}
+В коде \texttt{partial} меняет только одну координату, а \texttt{gradient}
+повторяет расчёт по всем координатам. Для графика берём 321 логарифмически распределённый шаг от \(10^{-16}\) до \(1\) и сравниваем каждую оценку с \(1/8100\).
+\begin{center}
+\begin{tabular}{lrr}
+Схема & Лучший шаг \(h\) на сетке & Абсолютная ошибка\\ \hline
+Односторонняя & \(2.24\cdot10^{-6}\) & \(1.50\cdot10^{-13}\)\\
+Центральная & \(4.47\cdot10^{-4}\) & \(3.2\cdot10^{-16}\)
+\end{tabular}\\[4pt]
+\small Таблица 3.5.1. Минимальные ошибки для выбранной сетки
+\end{center}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[width=.76\linewidth]{figures/derivatives_screenshot.png}\\
+\small Рисунок 3.5.1. Ошибка производной по трафику в зависимости от шага
+\end{minipage}\end{center}
+Когда шаг уменьшается от больших значений, центральная схема выигрывает:
+её ошибка приближения имеет порядок \(h^2\), тогда как у односторонней схемы порядок \(h\).
+Но при слишком маленьком \(h\) вычитаются почти одинаковые числа: округление начинает
+влиять сильнее, а при самых малых шагах компьютер уже не различает \(\lambda+h\) и \(\lambda\).
+Приведённые минимумы относятся к выбранной сетке и машинной точности.
+
+\subsection*{3.5.2. Ошибки прогнозов Тейлора}
+Ресурс фиксирован, трафик растёт на \(h\). Запас мощности после изменения равен \(s-h\).
+Из суммы геометрической прогрессии при \(0\le h<s\) получаем
+\[
+T_{\mathrm{точн}}(h)=\frac1{s-h},\qquad
+P_m(h)=\frac1s\sum_{j=0}^{m}\left(\frac hs\right)^j,\qquad
+E_m(h)=T_{\mathrm{точн}}(h)-P_m(h)=\frac{(h/s)^{m+1}}{s-h}.
+\]
+\emph{\(h\) - прирост трафика; \(s=90\) - исходный запас;
+\(m=1,2,3\) - порядок полинома; \(j\) - индекс слагаемого; \(E_m\) - ошибка в секундах.}
+При \(h=s/2=45\) точная задержка \(1/45\) с, или \(22.222222\) мс.
+\begin{center}
+\begin{tabular}{rrr}
+Порядок & Прогноз, мс & Абсолютная ошибка, мс\\ \hline
+1 & 16.666667 & 5.555556\\
+2 & 19.444444 & 2.777778\\
+3 & 20.833333 & 1.388889
+\end{tabular}\\[4pt]
+\small Таблица 3.5.2. Сравнение прогнозов при \(h=45\) запросов/с
+\end{center}
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[width=.76\linewidth]{figures/forecast_screenshot.png}\\
+\small Рисунок 3.5.2. Ошибки прогнозов при росте трафика
+\end{minipage}\end{center}
+Для графика сравниваем численно рассчитанные полиномы с точной задержкой на 501 точке
+от 0 до \(89.91\) запросов/с. Точку \(h=0\) не рисуем на логарифмической оси ошибок:
+в ней все три ошибки равны нулю. Пока \(h\) заметно меньше \(s\), повышение порядка улучшает прогноз.
+При \(h\to 90\) запас мощности \(s-h\) стремится к нулю: точная задержка неограниченно
+растёт, а прогноз каждого фиксированного порядка остаётся конечным. Поэтому возле
+границы все три прогноза дают большую ошибку.
+
+\subsection*{Проверка реализации}
+\begin{center}
+\small
+\begin{tabular}{p{1.6cm}p{3.4cm}p{3.5cm}p{5.35cm}}
+Задача & Команда запуска & Проверяемая величина & Результат проверки\\ \hline
+2.2 & \texttt{python}\newline\texttt{experiments.py} & Интеграл и объём & При \(n=64\) ошибка интеграла \(0.00614\); объём совпал с \(8\pi\) до округления.\\
+2.3 & та же & Интеграл и объём & При \(n=64\) ошибки интеграла и объёма \(0.00172\) и \(0.000602\).\\
+3.5.1 & та же & Производная по трафику & Центральная схема сравнивалась с \(1/8100\); минимум ошибки на сетке \(3.2\cdot10^{-16}\).\\
+3.5.2 & та же & Прогноз при \(h=45\) & Ошибка третьего порядка \(1.388889\) мс, как следует и из формулы остатка.\\
+\end{tabular}
+\end{center}
+
+\begin{minipage}{\linewidth}
+\subsection*{Запуск расчётов}
+На рисунке показан вывод программы после запуска \texttt{python experiments.py}.
+\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[width=\linewidth]{figures/run_screenshot.png}\\
+\small Скриншот вывода Python: интегралы, производная и прогнозы
+\end{minipage}\end{center}
+\end{minipage}
