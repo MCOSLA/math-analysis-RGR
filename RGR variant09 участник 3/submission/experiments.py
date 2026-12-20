@@ -30,5 +30,17 @@ def plot_delay_levels():
     plt.close(fig)
 
 
+def run_participant_3():
+    from solution import verify_delay, verify_controller, verify_costs
+
+    rate, mu, c = 810, 90, 10
+    verify_delay(rate, mu, c, 45, 0.2, 1, 1, 0.025)
+    for target in (0.6, 0.75, 0.9):
+        verify_controller(rate, mu, target)
+    target = verify_costs(rate, [mu, 135], c, 1, 1, 18)
+    verify_controller(rate, mu, target)
+
+
 if __name__ == "__main__":
+    run_participant_3()
     plot_delay_levels()
