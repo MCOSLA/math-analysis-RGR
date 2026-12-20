@@ -7,6 +7,8 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.figure import Figure
 from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+from solution import (TRAFFIC, MU, MU2, A_COST, B_COST, decay, equilibrium,
+                      euler, cost_pair, descent, day_traffic, delayed_cost)
 from solution import gradient, partial, taylor_delay, midpoint_2d, trapezoid_2d, midpoint_3d
 
 A, B, C, ALPHA = 3, 3, 2, np.pi / 4
@@ -133,7 +135,7 @@ def run_participant_1():
 
 N_VALUES = (8, 16, 32, 64)
 R, H = 2.0, 4.0
-MU, TRAFFIC, RESOURCE = 90.0, 810.0, 10.0
+RESOURCE = 10.0
 POINT = (TRAFFIC, RESOURCE)
 S = MU * RESOURCE - TRAFFIC
 
@@ -340,9 +342,144 @@ def run_participant_3():
     verify_controller(rate, mu, target)
 
 
+def save_dynamics(name):
+    plt.tight_layout()
+    plt.savefig(FIG / (name + ".pdf"))
+    plt.close()
+
+
+def bisect(predicate, low, high):
+    assert not predicate(low) and predicate(high)
+    for _ in range(24):
+        middle = (low + high) / 2
+        if predicate(middle):
+            high = middle
+        else:
+            low = middle
+    return high
+
+
+def euler_experiment():
+    u, k = 0.75, 10.0
+    q, c = equilibrium(u)
+    a = decay(u)
+    nu = np.roots([1, a, a*k])
+    exact = min(-2*v.real/abs(v)**2 for v in nu)
+
+    def unstable(dt):
+        path = euler(u, k, dt, 20, q+1e-5, c)
+        return not np.isfinite(path).all() or np.max(abs(path[-1] - [q, c])) > 5e-5
+
+    step = bisect(unstable, 0.95*exact, 1.05*exact)
+    print(f"Euler: theoretical limit {exact:.7f} s, numerical {step:.7f} s")
+    fig, axes = plt.subplots(2, 1, sharex=True)
+    for dt in (0.97*exact, 1.03*exact):
+        path = euler(u, k, dt, 4, q+0.001, c)
+        for i, label in enumerate(("Очередь q, запросов", "Ресурс c, реплик")):
+            axes[i].plot(np.arange(len(path))*dt, path[:, i], label=f"Δt={dt:.5f} с")
+            axes[i].set_ylabel(label)
+            axes[i].legend()
+    axes[-1].set_xlabel("Время, с")
+    axes[0].set_title("Устойчивость явной схемы Эйлера")
+    save_dynamics("euler")
+
+
+def flapping_experiment():
+    fig, axes = plt.subplots(3, 1, figsize=(7, 7))
+    for u, ax in zip((0.6, 0.75, 0.9), axes):
+        q, c = equilibrium(u)
+        a = decay(u)
+        exact = a/4
+        thresholds = []
+        for dt in (0.01/a, 0.005/a):
+            def oscillates(k):
+                delta = euler(u, k, dt, 60/a, q, c+0.001)[:, 1] - c
+                signs = np.sign(delta[abs(delta) > 1e-12])
+                return len(signs) > 1 and np.count_nonzero(np.diff(signs)) >= 2
+            thresholds.append(bisect(oscillates, 0.9*exact, 2*exact))
+        print(f"Flapping u={u}: k*={exact:.6f}, numerical "
+              f"{thresholds[0]:.6f} and {thresholds[1]:.6f}")
+        dt = 0.005/a
+        for k in (0.95*exact, thresholds[-1], 1.7*exact):
+            delta = euler(u, k, dt, 35/a, q, c+0.001)[:, 1] - c
+            ax.plot(np.arange(len(delta))*dt, delta, label=f"k={k:.3f}")
+        ax.axhline(0, color="grey", linewidth=0.5)
+        ax.set_yscale("symlog", linthresh=1e-12)
+        ax.set_ylabel(f"c − c*, реплик, u₀={u}")
+        ax.legend()
+    axes[-1].set_xlabel("Время, с")
+    axes[0].set_title("Отклонение ресурса от равновесия")
+    save_dynamics("flapping")
+
+
+def gradient_experiment():
+    rates = np.array([MU, MU2])
+    exact = (TRAFFIC + np.sqrt(B_COST*TRAFFIC*rates/A_COST))/rates
+    print(f"Аналитический минимум {exact}; cost={cost_pair(exact):.8f}")
+    x, y = np.meshgrid(np.linspace(9.2, 20, 110), np.linspace(6.2, 12, 100))
+    z = (x+y)*A_COST + B_COST*(TRAFFIC/(MU*x-TRAFFIC) + TRAFFIC/(MU2*y-TRAFFIC))
+    levels = plt.contour(x, y, z, levels=np.linspace(cost_pair(exact)+0.01, 42, 16))
+    plt.colorbar(levels, label="Затраты, усл. ед./с")
+    for label, steps in [("Постоянный шаг", lambda n: 1.0), ("Убывающий шаг", lambda n: 1/(1+0.08*n))]:
+        path = descent(cost_pair, (10, 10), steps, (1e-5, 1e-5))
+        np.testing.assert_allclose(path[-1], exact, atol=2e-6, rtol=0)
+        print(f"{label}: iterations={len(path)-1}, point={path[-1]}, cost={cost_pair(path[-1]):.8f}")
+        plt.plot(*path.T, ".-", label=label)
+    plt.plot(*exact, "kx", label="Аналитический минимум")
+    plt.xlabel("Ресурс c₁, реплик")
+    plt.ylabel("Ресурс c₂, реплик")
+    plt.legend()
+    plt.title("Минимизация затрат двух звеньев")
+    save_dynamics("gradient")
+
+
+def tuning_experiment():
+    dt = 0.005
+    u0 = np.sqrt(A_COST*TRAFFIC/MU)/(np.sqrt(A_COST*TRAFFIC/MU)+np.sqrt(B_COST))
+    k0 = decay(u0)/4
+    q, c = equilibrium(u0)
+    # Optimize k on a dimensionless scale k/k0 so both coordinates can move.
+    traffic = day_traffic(dt)
+
+    def cost(point):
+        return delayed_cost(point[0], k0*point[1], dt, 4, traffic, q, c)
+
+    initial = np.array([u0, 1.0])
+    path = descent(cost, initial, lambda n: 0.01, (1e-4, 0.02), tol=2e-5, limit=40)
+    for label, point in [("Initial", initial), ("Tuned", path[-1])]:
+        print(f"{label}: u={point[0]:.7f}, k={k0*point[1]:.7f}, cost={cost(point):.9f}")
+    print(f"Tuning iterations: {len(path)-1}")
+    # Recheck at half the step, maintaining the same physical delay and initial history.
+    del traffic
+    finer = day_traffic(dt/2)
+    for point in (initial, path[-1]):
+        print(f"Half step: {delayed_cost(point[0], k0*point[1], dt/2, 8, finer, q, c):.9f}")
+    del finer
+    traffic = day_traffic(dt)
+    u_values = np.linspace(min(path[:, 0])-0.015, max(path[:, 0])+0.015, 13)
+    k_values = np.linspace(min(path[:, 1])-0.25, max(path[:, 1])+0.25, 9)
+    z = [[cost((u, k)) for u in u_values] for k in k_values]
+    contours = plt.contourf(u_values, k_values*k0, np.ma.masked_invalid(z), levels=15)
+    plt.colorbar(contours, label="Средние затраты, усл. ед./с")
+    plt.plot(path[:, 0], path[:, 1]*k0, "w.-", label="Спуск")
+    plt.xlabel("Целевая загрузка u₀")
+    plt.ylabel("Коэффициент k, 1/с")
+    plt.legend()
+    plt.title("Средние затраты за сутки")
+    save_dynamics("tuning")
+
+
+def run_participant_4():
+    FIG.mkdir(exist_ok=True)
+    euler_experiment()
+    flapping_experiment()
+    gradient_experiment()
+    tuning_experiment()
+
+
 if __name__ == "__main__":
     run_participant_1()
     run_participant_2()
     run_participant_3()
     plot_delay_levels()
-    # 3.5.3–3.6: подключить запуск после получения материалов участника 4.
+    run_participant_4()
