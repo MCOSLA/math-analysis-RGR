@@ -26,3 +26,18 @@ def midpoint_3d(func, bounds, n):
     Для объёма после замены координат передайте сам |J|.
     """
     return _midpoint(func, bounds, n, 3)
+
+
+def midpoint_2d(func, bounds, n):
+    """Сумма значений в центрах ячеек, умноженная на площадь ячейки."""
+    return _midpoint(func, bounds, n, 2)
+
+
+def trapezoid_2d(func, bounds, n):
+    """На каждой оси крайние узлы имеют вес 1/2, внутренние — 1."""
+    (x, hx), (y, hy) = _grid(bounds, n, 2)
+    weights = [0.5] + [1.0] * (n - 1) + [0.5]
+    return hx * hy * fsum(
+        wi * wj * func(x + i * hx, y + j * hy)
+        for i, wi in enumerate(weights) for j, wj in enumerate(weights)
+    )

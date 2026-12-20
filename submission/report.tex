@@ -1,0 +1,49 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[margin=22mm]{geometry}
+\usepackage{fontspec,amsmath,graphicx}
+\IfFontExistsTF{DejaVu Serif}{\setmainfont{DejaVu Serif}}{\setmainfont{Times New Roman}}
+\IfFontExistsTF{DejaVu Sans Mono}{\setmonofont{DejaVu Sans Mono}}{\setmonofont{Consolas}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\raggedbottom
+\raggedright
+\newcommand{\head}[1]{\par\smallskip\textbf{#1}\par}
+\newcommand{\datafile}[2]{\begin{center}\small
+#2\\[4pt]
+\input{figures/#1.tex}
+\end{center}}
+\newcommand{\chart}[2]{\begin{center}\begin{minipage}{\linewidth}\centering
+\includegraphics[width=.76\linewidth]{figures/#1.pdf}\\
+\small #2\end{minipage}\end{center}}
+\begin{document}
+% Для общей сборки заполнить титульный лист и заменить \iffalse на \iftrue.
+\iffalse
+\begin{titlepage}
+{\sffamily МАТЕМАТИЧЕСКИЙ АНАЛИЗ \hfill 3 СЕМЕСТР}
+\par\textnormal{\rule{\linewidth}{1.3pt}}
+\vspace{2cm}
+
+{\sffamily\Large Лабораторная работа по математическому анализу\par}
+\vspace{8mm}
+{\sffamily\bfseries\LARGE Дифференциальное исчисление функций нескольких переменных. Оценка и оптимизация динамической системы. Численное вычисление двойных и тройных интегралов\par}
+\vspace{1cm}
+{\sffamily\Large Вариант 9}
+\vfill
+\renewcommand{\arraystretch}{1.8}
+\begin{tabular}{@{}ll}
+Группа & \rule{9cm}{.4pt}\\
+Участник 1 & \rule{9cm}{.4pt}\\
+Участник 2 & \rule{9cm}{.4pt}\\
+Участник 3 & \rule{9cm}{.4pt}\\
+Участник 4 & \rule{9cm}{.4pt}\\
+Преподаватель & \rule{9cm}{.4pt}
+\end{tabular}
+\vfill
+{\sffamily 2026 \hfill }
+\end{titlepage}
+\fi
+{\Large\bfseries Математический анализ. РГР, вариант 9}\\
+{\large Разделы участника № 1}\\
+Слободенюк Алёна Дмитриевна
+\input{sections_participant_1.tex}
+\end{document}
