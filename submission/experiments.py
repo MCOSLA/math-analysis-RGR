@@ -420,11 +420,19 @@ def gradient_experiment():
     z = (x+y)*A_COST + B_COST*(TRAFFIC/(MU*x-TRAFFIC) + TRAFFIC/(MU2*y-TRAFFIC))
     levels = plt.contour(x, y, z, levels=np.linspace(cost_pair(exact)+0.01, 42, 16))
     plt.colorbar(levels, label="Затраты, усл. ед./с")
+    rows = []
     for label, steps in [("Постоянный шаг", lambda n: 1.0), ("Убывающий шаг", lambda n: 1/(1+0.08*n))]:
         path = descent(cost_pair, (10, 10), steps, (1e-5, 1e-5))
         np.testing.assert_allclose(path[-1], exact, atol=2e-6, rtol=0)
         print(f"{label}: iterations={len(path)-1}, point={path[-1]}, cost={cost_pair(path[-1]):.8f}")
+        errors = np.abs(path[-1] - exact)
+        relative = errors / np.abs(exact) * 100
+        rows.append(table_row(label.split()[0], len(path)-1,
+                              *(decimal(value) for value in path[-1]),
+                              *(scientific(value) for value in errors),
+                              *(scientific(value) for value in relative)))
         plt.plot(*path.T, ".-", label=label)
+    (FIG / "gradient_results.tex").write_text("\n".join(rows) + "\n" + r"\hline" + "\n", encoding="utf-8")
     plt.plot(*exact, "kx", label="Аналитический минимум")
     plt.xlabel("Ресурс c₁, реплик")
     plt.ylabel("Ресурс c₂, реплик")
@@ -459,14 +467,32 @@ def tuning_experiment():
     u_values = np.linspace(min(path[:, 0])-0.015, max(path[:, 0])+0.015, 13)
     k_values = np.linspace(min(path[:, 1])-0.25, max(path[:, 1])+0.25, 9)
     z = [[cost((u, k)) for u in u_values] for k in k_values]
-    contours = plt.contourf(u_values, k_values*k0, np.ma.masked_invalid(z), levels=15)
-    plt.colorbar(contours, label="Средние затраты, усл. ед./с")
-    plt.plot(path[:, 0], path[:, 1]*k0, "w.-", label="Спуск")
-    plt.xlabel("Целевая загрузка u₀")
-    plt.ylabel("Коэффициент k, 1/с")
-    plt.legend()
-    plt.title("Средние затраты за сутки")
-    save_dynamics("tuning")
+    physical_path = path * np.array([1.0, k0])
+    fig, (overview, zoom) = plt.subplots(1, 2, figsize=(10, 4), layout="constrained")
+    contours = overview.contourf(u_values, k_values*k0, np.ma.masked_invalid(z), levels=15)
+    fig.colorbar(contours, ax=overview, label="Средние затраты, усл. ед./с")
+    overview.plot(*physical_path.T, "w.-", markersize=3)
+    overview.set(xlabel="Целевая загрузка u₀", ylabel="Коэффициент k, 1/с",
+                 title="Средние затраты за сутки")
+
+    # Show the true sequence in physical coordinates relative to the starting point.
+    delta = (physical_path - physical_path[0]) * np.array([1e4, 1e5])
+    zoom.plot(*delta.T, ".-", color=BLUE, markersize=4, label="Итерации")
+    zoom.scatter(*delta[0], s=46, color="#168274", edgecolor="white", zorder=4, label="Начало")
+    zoom.scatter(*delta[-1], s=49, marker="D", color=RED, edgecolor="white", zorder=4, label="Конец")
+    if len(delta) >= 3:
+        i = len(delta) // 3
+        j = min(len(delta)-1, i + max(1, len(delta)//6))
+        zoom.annotate("", xy=delta[j], xytext=delta[i],
+                      arrowprops=dict(arrowstyle="-|>", color=BLUE, lw=1.6, mutation_scale=14),
+                      zorder=5)
+    zoom.margins(x=0.09, y=0.12)
+    zoom.grid(alpha=0.25)
+    zoom.set(xlabel=r"$\Delta u_0 \cdot 10^{4}$",
+             ylabel=r"$\Delta k \cdot 10^{5}$, 1/с", title="Траектория крупным планом")
+    zoom.legend(loc="upper left")
+    fig.savefig(FIG / "tuning.pdf", bbox_inches="tight")
+    plt.close(fig)
 
 
 def run_participant_4():
